@@ -4,106 +4,175 @@ import dotenv from 'dotenv';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import { parseTypeformResponse } from './utils.js';
-import { generateMinusReport } from './gemini.js';
+import {
+  buildSheetsWebhookPayload,
+  forwardToGoogleSheets,
+} from '../shared/googleSheetsWebhook.mjs';
 
 // --- CONFIGURATION ---
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const envPath = path.join(__dirname, '.env');
-
-// Load .env file
-const dotenvResult = dotenv.config({ path: envPath });
-
-// Read API Key
-let apiKey = process.env.API_KEY;
-
-if (apiKey) {
-    // Sanitize (remove quotes/spaces if they exist)
-    apiKey = apiKey.replace(/["';\s]/g, '').trim();
-    process.env.API_KEY = apiKey; 
-    console.log(`[DEBUG] API Key loaded successfully.`);
-} else {
-    console.warn(`[WARNING] API_KEY is missing in .env. Requests will fail unless mocked.`);
-}
+dotenv.config({ path: path.join(__dirname, '.env') });
+dotenv.config({ path: path.join(__dirname, '..', '.env') });
 
 const app = express();
 const PORT = process.env.PORT || 3000;
+const hasWebhookConfigured = Boolean((process.env.GOOGLE_SHEETS_WEBHOOK_URL || '').trim());
 
-app.use(cors()); 
-app.use(express.json()); 
+app.use(cors());
+app.use(express.json());
 
-// Debug middleware
+// Request logger middleware
 app.use((req, res, next) => {
-    console.log(`[${new Date().toISOString()}] ${req.method} ${req.path}`);
-    next();
+  console.log(`[${new Date().toISOString()}] ${req.method} ${req.path}`);
+  next();
+});
+
+const createSubmissionId = () =>
+  `MIN-${Date.now().toString(36).toUpperCase()}-${Math.random()
+    .toString(36)
+    .substring(2, 6)
+    .toUpperCase()}`;
+
+const createSubmissionReceipt = ({ submissionId, submittedAt, userData, summary }) => ({
+  status: 'received',
+  submissionId,
+  submittedAt,
+  message:
+    'Submission received. The Minus team will review this profile manually and follow up via the provided contact details.',
+  summary,
+  user: userData,
 });
 
 // --- ROUTES ---
 
 // 1. Health Check
 app.get('/', (req, res) => {
-  res.send(`Minus Protocol Backend. System Status: Online | API: ${apiKey ? 'Active' : 'Missing'}`);
+  res.send(
+    `Minus Protocol Express Backend. Status: Online | Mode: Manual Review Queue | Google Sheets Webhook: ${hasWebhookConfigured ? 'Configured' : 'Unset'}`
+  );
 });
 
-// 2. Analysis Endpoint
-app.post('/api/analyze', async (req, res) => {
-  console.log('>> Processing Analysis Request...');
-  
-  if (!process.env.API_KEY) {
-      console.error("FATAL: API_KEY is missing in process.env");
-      return res.status(500).json({ 
-          error: "Server Configuration Error", 
-          details: "API Key is missing. Please configure the server." 
-      });
+// 2. Manual Intake Submission Endpoint
+app.post('/api/submit', async (req, res) => {
+  const payload = req.body?.formData ?? req.body;
+  if (!payload || typeof payload !== 'object' || Array.isArray(payload) || Object.keys(payload).length === 0) {
+    return res.status(400).json({ error: 'Invalid or empty submission payload.' });
   }
 
-  try {
-    const userData = req.body;
-    if (!userData) {
-      return res.status(400).json({ error: 'No data provided in body' });
-    }
+  const submissionId = createSubmissionId();
+  const submittedAt = new Date().toISOString();
 
-    // Call the function from gemini.js
-    const optimizationReport = await generateMinusReport(userData);
+  const webhookPayload = buildSheetsWebhookPayload({
+    submissionId,
+    submittedAt,
+    formData: payload,
+  });
 
-    res.status(200).json({ 
-      status: 'success', 
-      report: optimizationReport 
-    });
-
-  } catch (error) {
-    console.error('Analysis Error:', error);
-    res.status(500).json({ 
-        error: 'Analysis Failed', 
-        details: error.message || "Unknown error during processing." 
+  const forwardResult = await forwardToGoogleSheets(webhookPayload);
+  if (!forwardResult.ok) {
+    console.error(`[Express Intake] Google Sheets forwarding failed for ${submissionId}: ${forwardResult.error}`);
+    return res.status(502).json({
+      error: 'Failed to forward submission to Google Sheets.',
+      details: forwardResult.error,
     });
   }
+
+  const receipt = createSubmissionReceipt({
+    submissionId,
+    submittedAt,
+    userData: payload,
+    summary: {
+      name: webhookPayload.name,
+      phone: webhookPayload.phone,
+      email: webhookPayload.email,
+      occupation: webhookPayload.occupation,
+      income: webhookPayload.monthlyIncome,
+      activeLoansCount: webhookPayload.loans.length,
+      activeCreditCardsCount: webhookPayload.creditCards.length,
+      activeBNPLCount: webhookPayload.bnpl.length,
+      monthlyNeedsCount: webhookPayload.obligations.count,
+    },
+  });
+
+  console.log(
+    `[Express Intake] Queued submission ${receipt.submissionId} (sheetsForwarded=${forwardResult.forwarded}).`
+  );
+  return res.status(200).json(receipt);
 });
 
-// 3. Webhook Endpoint
+// 3. Typeform Webhook Endpoint
 app.post('/webhook/typeform', async (req, res) => {
-  try {
-    if (req.body.event_type === 'ping') return res.status(200).send('Pong!');
-    
-    const userData = parseTypeformResponse(req.body);
-    // Note: Webhooks might need a way to send the report back to the user (e.g. email)
-    // For now, we just log/generate it.
-    await generateMinusReport(userData);
-    
-    res.status(200).json({ status: 'success' });
-  } catch (error) {
-    console.error('Webhook Error:', error);
-    res.status(500).send('Error');
+  if (req.body?.event_type === 'ping') {
+    return res.status(200).send('Pong!');
   }
+
+  const userData = parseTypeformResponse(req.body);
+  if (!userData) {
+    return res.status(400).json({ error: 'Invalid Typeform webhook payload.' });
+  }
+
+  const submissionId = createSubmissionId();
+  const submittedAt = new Date().toISOString();
+
+  const webhookPayload = buildSheetsWebhookPayload({
+    submissionId,
+    submittedAt,
+    formData: userData,
+  });
+
+  const forwardResult = await forwardToGoogleSheets(webhookPayload);
+  if (!forwardResult.ok) {
+    console.error(`[Typeform Intake] Google Sheets forwarding failed for ${submissionId}: ${forwardResult.error}`);
+    return res.status(502).json({
+      error: 'Failed to forward Typeform submission to Google Sheets.',
+      details: forwardResult.error,
+    });
+  }
+
+  const receipt = createSubmissionReceipt({
+    submissionId,
+    submittedAt,
+    userData,
+    summary: {
+      name: webhookPayload.name,
+      phone: webhookPayload.phone,
+      email: webhookPayload.email,
+      occupation: webhookPayload.occupation,
+      income: webhookPayload.monthlyIncome,
+      activeLoansCount: webhookPayload.loans.length,
+      activeCreditCardsCount: webhookPayload.creditCards.length,
+      activeBNPLCount: webhookPayload.bnpl.length,
+      monthlyNeedsCount: webhookPayload.obligations.count,
+    },
+  });
+
+  console.log(
+    `[Typeform Intake] Queued submission ${receipt.submissionId} (sheetsForwarded=${forwardResult.forwarded}).`
+  );
+  return res.status(200).json(receipt);
+});
+
+// Structured JSON error handler (e.g., malformed JSON body)
+app.use((err, req, res, _next) => {
+  if (err instanceof SyntaxError && err.status === 400 && 'body' in err) {
+    return res.status(400).json({ error: 'Invalid JSON payload.' });
+  }
+  console.error('Unhandled Express Error:', err);
+  return res.status(err?.statusCode || 500).json({
+    error: 'Internal Server Error',
+    details: err?.message || 'Unexpected error.',
+  });
 });
 
 // --- STARTUP ---
 app.listen(PORT, () => {
   console.log(`
   ==========================================
-  MINUS BACKEND STARTED
+  MINUS INTAKE BACKEND STARTED
   ------------------------------------------
   URL: http://localhost:${PORT}
-  API KEY: ${apiKey ? '✅ LOADED' : '❌ MISSING'}
+  MODE: Manual Review Queue
+  GOOGLE_SHEETS_WEBHOOK_URL: ${hasWebhookConfigured ? 'SET' : 'UNSET'}
   ==========================================
   `);
 });

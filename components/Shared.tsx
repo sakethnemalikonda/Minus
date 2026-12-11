@@ -138,7 +138,7 @@ export const SectionCard = ({
   className?: string;
 }) => {
   return (
-    <div className={`bg-white border-2 border-black p-8 shadow-neo transition-all hover:translate-x-[2px] hover:translate-y-[2px] hover:shadow-neo-sm ${className}`}>
+    <div className={`bg-white border-2 border-black p-5 sm:p-8 shadow-[4px_4px_0px_0px_rgba(255,255,255,1)] sm:shadow-neo transition-all hover:translate-x-[2px] hover:translate-y-[2px] hover:shadow-neo-sm ${className}`}>
       <div className="flex items-center gap-4 mb-8">
         <div className="p-2.5 bg-black border-2 border-black shadow-[2px_2px_0px_0px_rgba(0,0,0,0.2)]">
           <Icon className="w-5 h-5 text-white" />

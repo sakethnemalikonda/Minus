@@ -1,144 +1,347 @@
 import React from "react";
-import { Download, Share2, CheckCircle2, ShieldCheck, ArrowRight, LifeBuoy, Check } from "lucide-react";
-import { MarkdownRenderer } from "./Shared";
+import {
+  CheckCircle2,
+  Download,
+  Home,
+  Mail,
+  Phone,
+  RotateCcw,
+  ShieldCheck,
+  Clock,
+} from "lucide-react";
 
-const ReportView = ({ content }: { content: string }) => {
+interface RequirementItem {
+  amount: number;
+  tenure: number;
+}
+
+interface LoanItem {
+  type?: string;
+  lender?: string;
+  outstanding: number;
+  interestRate: number;
+  emi: number;
+  tenure: number;
+}
+
+interface CreditCardItem {
+  bank?: string;
+  limit: number;
+  outstanding: number;
+  dueDate?: string;
+}
+
+interface BnplItem {
+  provider?: string;
+  outstanding: number;
+  emi: number;
+  tenure: number;
+}
+
+export interface SubmittedProfileData {
+  name: string;
+  phone: string;
+  email: string;
+  occupation: string;
+  income: number;
+  cibilScore?: number;
+  hasMonthlyNeeds?: string;
+  monthlyRequirements?: RequirementItem[];
+  hasFD?: string;
+  fdBank?: string;
+  fdAmount?: number;
+  fdInterest?: number;
+  fdTenure?: number;
+  hasRD?: string;
+  rdBank?: string;
+  rdAmount?: number;
+  rdTenure?: number;
+  hasSavings?: string;
+  savingsAmount?: number;
+  physicalAssets?: string;
+  hasLoans?: string;
+  loans?: LoanItem[];
+  hasCreditCards?: string;
+  creditCards?: CreditCardItem[];
+  hasBNPL?: string;
+  bnplPlans?: BnplItem[];
+  termsAgreed?: boolean;
+  termsAgreedAt?: string;
+}
+
+interface ReportViewProps {
+  submissionId: string;
+  submittedAt: string;
+  message: string;
+  data: SubmittedProfileData;
+  onNewSubmission: () => void;
+  onReturnHome?: () => void;
+}
+
+const formatINR = (val?: number) => {
+  if (typeof val !== "number" || !Number.isFinite(val)) return "₹0";
+  return `₹${new Intl.NumberFormat("en-IN").format(val)}`;
+};
+
+const ReportView = ({
+  submissionId,
+  submittedAt,
+  message,
+  data,
+  onNewSubmission,
+  onReturnHome,
+}: ReportViewProps) => {
+  const formattedDate = new Date(submittedAt).toLocaleString("en-IN", {
+    dateStyle: "medium",
+    timeStyle: "short",
+  });
+
+  const requirements = data.monthlyRequirements || [];
+  const loans = data.loans || [];
+  const creditCards = data.creditCards || [];
+  const bnplPlans = data.bnplPlans || [];
+
   return (
-    <div className="min-h-screen bg-obsidian text-slate-50 relative">
+    <div className="min-h-screen bg-obsidian text-slate-50 relative overflow-x-clip">
       <style>{`
         @media print {
-            @page { margin: 10mm; }
-            body { 
-                background-color: white !important; 
-                color: black !important; 
-                -webkit-print-color-adjust: exact; 
-                print-color-adjust: exact;
-            }
-            .no-print { display: none !important; }
-            /* Hide all fixed elements like headers */
-            .fixed { display: none !important; }
-            
-            /* Main container reset */
-            .min-h-screen { 
-                min-height: auto !important; 
-                background: white !important;
-                padding: 0 !important;
-            }
-            
-            /* Report Card overrides */
-            #report-container {
-                border: 2px solid black !important;
-                box-shadow: none !important;
-                margin: 0 !important;
-                padding: 20px !important;
-                width: 100% !important;
-                page-break-inside: avoid;
-            }
-
-            /* System Status Card overrides */
-            .system-status-card {
-                background: white !important;
-                border: 2px solid black !important;
-                color: black !important;
-                box-shadow: none !important;
-                margin-bottom: 20px !important;
-            }
-            .system-status-card * {
-                color: black !important;
-                border-color: black !important;
-            }
-            
-            /* Text colors */
-            .text-slate-50, .text-slate-400, .text-white, .text-neo-mint {
-                color: black !important;
-            }
-            
-            /* Prose overrides */
-            .prose { 
-                max-width: 100% !important; 
-            }
+          @page { margin: 10mm; }
+          body {
+            background-color: white !important;
+            color: black !important;
+            -webkit-print-color-adjust: exact;
+            print-color-adjust: exact;
+          }
+          .no-print { display: none !important; }
+          .fixed { display: none !important; }
+          .min-h-screen {
+            min-height: auto !important;
+            background: white !important;
+            padding: 0 !important;
+          }
+          #confirmation-container,
+          .system-status-card {
+            background: white !important;
+            border: 2px solid black !important;
+            color: black !important;
+            box-shadow: none !important;
+          }
+          .system-status-card * {
+            color: black !important;
+            border-color: black !important;
+          }
         }
       `}</style>
-      
-      {/* 
-        Main Content Container
-        We use pt-32 (approx 128px) to provide ample clearance for the fixed 
-        Hamburger and HomeLink buttons that reside in the top left corner 
-        rendered by the parent layout.
-      */}
-      <div className="max-w-4xl mx-auto space-y-8 p-6 md:p-12 pb-32 pt-32">
-         
-         {/* System Status Card */}
-         <div className="system-status-card bg-neutral-900 border-2 border-white p-6 md:p-8 shadow-neo animate-in fade-in slide-in-from-bottom-4 duration-700">
-            <div className="flex justify-between items-start mb-6">
-                <div className="bg-neo-blue text-white px-3 py-1 font-mono text-xs font-bold border border-white">
-                    SESSION ID: {Math.random().toString(36).substring(7).toUpperCase()}
-                </div>
-                <ShieldCheck className="w-8 h-8 text-neo-mint" />
+
+      <div className="max-w-4xl mx-auto space-y-6 sm:space-y-8 px-4 sm:px-6 lg:px-8 pb-24 sm:pb-32 pt-24 sm:pt-32">
+        {/* Status Header Card */}
+        <div className="system-status-card bg-neutral-900 border-2 border-white p-4 sm:p-6 md:p-8 shadow-[4px_4px_0px_0px_rgba(255,255,255,1)] sm:shadow-neo">
+          <div className="flex flex-wrap justify-between items-start gap-3 sm:gap-4 mb-5 sm:mb-6">
+            <div className="bg-neo-mint text-black px-3 py-1 font-mono text-xs font-bold border-2 border-black break-all sm:break-normal">
+              SUBMISSION ID: {submissionId}
             </div>
-            <h1 className="text-3xl md:text-5xl font-heading font-black uppercase leading-none mb-4 tracking-tight">
-               Your Economic <br/><span className="text-neo-mint">Hygiene Report</span>
-            </h1>
-            <p className="text-slate-400 font-mono text-sm border-t border-dashed border-white/20 pt-4">
-               Generated by Minus Protocol • Gemini Engine
+            <ShieldCheck className="w-7 h-7 sm:w-8 sm:h-8 text-neo-mint shrink-0" />
+          </div>
+          <h1 className="text-2xl sm:text-3xl md:text-5xl font-heading font-black uppercase leading-none mb-4 tracking-tight">
+            Details Submitted <br />
+            <span className="text-neo-mint">For Team Review</span>
+          </h1>
+          <p className="text-slate-300 font-mono text-xs sm:text-sm border-t border-dashed border-white/20 pt-4">
+            Received on {formattedDate} • Reviewed manually by the Minus team
+          </p>
+        </div>
+
+        {/* Confirmation & Summary Card */}
+        <div
+          id="confirmation-container"
+          className="bg-paper text-black border-4 border-black p-4 sm:p-6 md:p-10 shadow-[6px_6px_0px_0px_#00E699] sm:shadow-[12px_12px_0px_0px_#00E699] space-y-6 sm:space-y-8"
+        >
+          {/* Confirmation Notice */}
+          <div className="bg-neo-yellow border-4 border-black p-4 sm:p-6 shadow-[4px_4px_0px_0px_black]">
+            <div className="flex flex-col sm:flex-row items-start gap-3 sm:gap-4">
+              <CheckCircle2 className="w-7 h-7 sm:w-8 sm:h-8 text-black shrink-0 mt-0.5" />
+              <div className="min-w-0">
+                <h2 className="font-heading font-black text-xl sm:text-2xl uppercase mb-2">
+                  What Happens Next
+                </h2>
+                <p className="font-mono text-xs sm:text-sm font-bold text-slate-900 leading-relaxed">
+                  {message}
+                </p>
+                <div className="mt-4 pt-4 border-t-2 border-black/20 flex flex-wrap gap-3 sm:gap-6 font-mono text-xs font-bold">
+                  <span className="inline-flex items-center gap-2 break-all sm:break-normal">
+                    <Phone className="w-4 h-4 shrink-0" /> {data.phone}
+                  </span>
+                  <span className="inline-flex items-center gap-2 break-all sm:break-normal">
+                    <Mail className="w-4 h-4 shrink-0" /> {data.email}
+                  </span>
+                  <span className="inline-flex items-center gap-2">
+                    <Clock className="w-4 h-4 shrink-0" /> Manual human review
+                  </span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* Submitted Profile Summary */}
+          <div>
+            <h3 className="font-heading font-black text-lg sm:text-xl uppercase border-b-4 border-black pb-2 mb-4">
+              Submitted Profile Summary
+            </h3>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 font-mono text-xs">
+              <div className="bg-white border-2 border-black p-4 space-y-1.5 break-words">
+                <p className="font-heading font-black text-sm uppercase text-slate-500">
+                  Identity &amp; Cashflow
+                </p>
+                <p><strong>Name:</strong> {data.name}</p>
+                <p><strong>Occupation:</strong> {data.occupation}</p>
+                <p><strong>Monthly Income:</strong> {formatINR(data.income)}</p>
+                <p>
+                  <strong>CIBIL Score:</strong>{" "}
+                  {data.cibilScore && data.cibilScore > 0 ? data.cibilScore : "Not provided"}
+                </p>
+              </div>
+
+              <div className="bg-white border-2 border-black p-4 space-y-1.5">
+                <p className="font-heading font-black text-sm uppercase text-slate-500">
+                  Assets &amp; Buffers
+                </p>
+                <p>
+                  <strong>Fixed Deposit:</strong>{" "}
+                  {data.hasFD === "Yes"
+                    ? `${formatINR(data.fdAmount)} @ ${data.fdInterest || 0}% (${data.fdBank || "Bank"})`
+                    : "No"}
+                </p>
+                <p>
+                  <strong>Recurring Deposit:</strong>{" "}
+                  {data.hasRD === "Yes"
+                    ? `${formatINR(data.rdAmount)}/mo (${data.rdBank || "Bank"})`
+                    : "No"}
+                </p>
+                <p>
+                  <strong>Idle Savings:</strong>{" "}
+                  {data.hasSavings === "Yes" ? formatINR(data.savingsAmount) : "No"}
+                </p>
+                {data.physicalAssets && (
+                  <p><strong>Physical Assets:</strong> {data.physicalAssets}</p>
+                )}
+              </div>
+            </div>
+          </div>
+
+          {/* Compulsory Monthly Obligations */}
+          <div className="bg-white border-2 border-black p-4 font-mono text-xs">
+            <p className="font-heading font-black text-sm uppercase text-slate-500 mb-2">
+              Compulsory Monthly Obligations ({requirements.length})
             </p>
-         </div>
+            {requirements.length === 0 ? (
+              <p className="text-slate-600">None reported.</p>
+            ) : (
+              <ul className="space-y-1">
+                {requirements.map((req, idx) => (
+                  <li key={idx}>
+                    Requirement #{idx + 1}: <strong>{formatINR(req.amount)}/mo</strong> for{" "}
+                    {req.tenure} months
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
 
-         {/* Main Content Render */}
-         <div id="report-container" className="bg-paper text-black border-4 border-black p-6 md:p-12 shadow-[12px_12px_0px_0px_#00E699] relative overflow-hidden animate-in fade-in slide-in-from-bottom-8 duration-1000 delay-200">
-            
-            {/* Watermark */}
-            <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 opacity-[0.03] pointer-events-none">
-               <span className="text-[10rem] font-black uppercase rotate-[-30deg] block">MINUS</span>
+          {/* Liabilities Summary */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 font-mono text-xs">
+            <div className="bg-white border-2 border-black p-4">
+              <p className="font-heading font-black text-sm uppercase text-slate-500 mb-2">
+                Active Loans ({loans.length})
+              </p>
+              {loans.length === 0 ? (
+                <p className="text-slate-600">None reported.</p>
+              ) : (
+                <ul className="space-y-2">
+                  {loans.map((loan, idx) => (
+                    <li key={idx} className="border-t border-black/15 pt-1.5 first:border-t-0 first:pt-0">
+                      <strong>{loan.type || `Loan ${idx + 1}`}</strong>
+                      {loan.lender ? ` (${loan.lender})` : ""}
+                      <div>{formatINR(loan.outstanding)} @ {loan.interestRate}%</div>
+                      <div>EMI: {formatINR(loan.emi)}</div>
+                    </li>
+                  ))}
+                </ul>
+              )}
             </div>
 
-            {/* AI Generated Content */}
-            <div className="relative z-10 prose prose-lg max-w-none prose-headings:font-heading prose-headings:uppercase prose-headings:font-black prose-p:font-medium prose-li:font-bold prose-strong:text-black prose-strong:font-black">
-               <MarkdownRenderer content={content} />
+            <div className="bg-white border-2 border-black p-4">
+              <p className="font-heading font-black text-sm uppercase text-slate-500 mb-2">
+                Credit Cards ({creditCards.length})
+              </p>
+              {creditCards.length === 0 ? (
+                <p className="text-slate-600">None reported.</p>
+              ) : (
+                <ul className="space-y-2">
+                  {creditCards.map((card, idx) => (
+                    <li key={idx} className="border-t border-black/15 pt-1.5 first:border-t-0 first:pt-0">
+                      <strong>{card.bank || `Card ${idx + 1}`}</strong>
+                      <div>Outstanding: {formatINR(card.outstanding)}</div>
+                      <div>Limit: {formatINR(card.limit)}</div>
+                    </li>
+                  ))}
+                </ul>
+              )}
             </div>
 
-            {/* Footer Seal */}
-            <div className="mt-16 pt-8 border-t-4 border-black border-dashed flex items-center justify-between">
-               <div className="flex items-center gap-3">
-                  <CheckCircle2 className="w-8 h-8 text-neo-mint bg-black rounded-full p-1" />
-                  <div>
-                      <span className="block font-heading font-black uppercase text-lg leading-none">Mathematically</span>
-                      <span className="block font-heading font-black uppercase text-lg leading-none text-slate-500">Verified</span>
-                  </div>
-               </div>
-               <div className="text-right">
-                  <p className="font-mono text-[10px] font-bold uppercase text-slate-500">Minus Protocol Inc.</p>
-               </div>
+            <div className="bg-white border-2 border-black p-4">
+              <p className="font-heading font-black text-sm uppercase text-slate-500 mb-2">
+                BNPL Plans ({bnplPlans.length})
+              </p>
+              {bnplPlans.length === 0 ? (
+                <p className="text-slate-600">None reported.</p>
+              ) : (
+                <ul className="space-y-2">
+                  {bnplPlans.map((plan, idx) => (
+                    <li key={idx} className="border-t border-black/15 pt-1.5 first:border-t-0 first:pt-0">
+                      <strong>{plan.provider || `BNPL ${idx + 1}`}</strong>
+                      <div>Outstanding: {formatINR(plan.outstanding)}</div>
+                      <div>EMI: {formatINR(plan.emi)}</div>
+                    </li>
+                  ))}
+                </ul>
+              )}
             </div>
-         </div>
+          </div>
+        </div>
 
-         {/* Section 9: Buttons (CTA) - Hidden in Print */}
-         <div className="grid grid-cols-1 md:grid-cols-3 gap-6 pt-4 animate-in fade-in slide-in-from-bottom-8 duration-700 delay-500 no-print">
-            {/* Download */}
-            <button 
-                onClick={() => window.print()}
-                className="group bg-white border-4 border-black p-6 flex flex-col justify-between h-32 hover:-translate-y-1 hover:shadow-[6px_6px_0px_0px_white] transition-all"
-            >
-                <Download className="w-8 h-8 text-black group-hover:scale-110 transition-transform" />
-                <span className="font-heading font-black text-lg uppercase text-black text-left leading-none">Download Plan (PDF)</span>
-            </button>
+        {/* Action Buttons */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6 pt-2 no-print">
+          <button
+            onClick={() => window.print()}
+            className="group bg-white border-4 border-black p-5 sm:p-6 flex flex-col justify-between min-h-[104px] sm:h-32 hover:-translate-y-1 hover:shadow-[6px_6px_0px_0px_white] transition-all"
+          >
+            <Download className="w-7 h-7 sm:w-8 sm:h-8 text-black group-hover:scale-110 transition-transform" />
+            <span className="font-heading font-black text-base sm:text-lg uppercase text-black text-left leading-none">
+              Save Summary (PDF)
+            </span>
+          </button>
 
-            {/* Understand */}
-            <button className="group bg-neo-mint border-4 border-black p-6 flex flex-col justify-between h-32 hover:-translate-y-1 hover:shadow-[6px_6px_0px_0px_white] transition-all shadow-[4px_4px_0px_0px_white]">
-                <Check className="w-8 h-8 text-black group-hover:scale-110 transition-transform" />
-                <span className="font-heading font-black text-lg uppercase text-black text-left leading-none">I Understand & Will Follow</span>
-            </button>
+          <button
+            onClick={onNewSubmission}
+            className="group bg-neo-mint border-4 border-black p-5 sm:p-6 flex flex-col justify-between min-h-[104px] sm:h-32 hover:-translate-y-1 hover:shadow-[6px_6px_0px_0px_white] transition-all shadow-[4px_4px_0px_0px_white]"
+          >
+            <RotateCcw className="w-7 h-7 sm:w-8 sm:h-8 text-black group-hover:scale-110 transition-transform" />
+            <span className="font-heading font-black text-base sm:text-lg uppercase text-black text-left leading-none">
+              Start Another Submission
+            </span>
+          </button>
 
-            {/* Help */}
-            <button className="group bg-neo-black border-4 border-white p-6 flex flex-col justify-between h-32 hover:-translate-y-1 hover:shadow-[6px_6px_0px_0px_#F2C94C] transition-all">
-                <LifeBuoy className="w-8 h-8 text-white group-hover:text-neo-yellow group-hover:scale-110 transition-transform" />
-                <div className="text-left">
-                    <span className="block font-heading font-black text-lg uppercase text-white leading-none">Need Human Help</span>
-                    <span className="block font-mono text-xs font-bold text-slate-500 mt-1 uppercase">(Optional)</span>
-                </div>
-            </button>
-         </div>
-
+          <button
+            onClick={onReturnHome || onNewSubmission}
+            className="group sm:col-span-2 lg:col-span-1 bg-neo-black border-4 border-white p-5 sm:p-6 flex flex-col justify-between min-h-[104px] sm:h-32 hover:-translate-y-1 hover:shadow-[6px_6px_0px_0px_#F2C94C] transition-all"
+          >
+            <Home className="w-7 h-7 sm:w-8 sm:h-8 text-white group-hover:text-neo-yellow group-hover:scale-110 transition-transform" />
+            <span className="font-heading font-black text-base sm:text-lg uppercase text-white text-left leading-none">
+              Return Home
+            </span>
+          </button>
+        </div>
       </div>
     </div>
   );

@@ -1,5 +1,5 @@
 import React from 'react';
-import '../index.css'; // Import global styles (formerly index.css)
+import '../index.css';
 
 export const metadata = {
   title: 'Minus — Subtract Debt. Add Life.',
@@ -14,9 +14,13 @@ export default function RootLayout({
   return (
     <html lang="en" className="dark scroll-smooth">
       <head>
-        <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Outfit:wght@500;700;800;900&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet" />
+        {/* eslint-disable-next-line @next/next/no-page-custom-font */}
+        <link
+          href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Outfit:wght@500;700;800;900&family=JetBrains+Mono:wght@400;700&display=swap"
+          rel="stylesheet"
+        />
       </head>
-      <body>{children}</body>
+      <body className="bg-obsidian text-slate-50 font-sans antialiased">{children}</body>
     </html>
   );
 }

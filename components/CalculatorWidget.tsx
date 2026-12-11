@@ -93,11 +93,11 @@ const CalculatorWidget = () => {
     return (
       <button
         onClick={handleToggle}
-        className="fixed bottom-6 right-6 z-[90] group animate-in slide-in-from-bottom-4 fade-in duration-500 focus:outline-none"
+        className="fixed bottom-4 right-4 sm:bottom-6 sm:right-6 z-[90] group animate-in slide-in-from-bottom-4 fade-in duration-500 focus:outline-none"
       >
-        <div className="bg-white border-2 border-black px-6 py-3 rounded-full shadow-[4px_4px_0px_0px_black] transition-all group-hover:-translate-y-1 group-hover:shadow-[6px_6px_0px_0px_black] group-active:translate-y-0 group-active:shadow-[2px_2px_0px_0px_black] flex items-center gap-3">
+        <div className="bg-white border-2 border-black px-4 py-2.5 sm:px-6 sm:py-3 min-h-[44px] rounded-full shadow-[4px_4px_0px_0px_black] transition-all group-hover:-translate-y-1 group-hover:shadow-[6px_6px_0px_0px_black] group-active:translate-y-0 group-active:shadow-[2px_2px_0px_0px_black] flex items-center gap-2 sm:gap-3">
            <Calculator className="w-5 h-5 text-black" />
-           <span className="font-heading font-black text-xl tracking-tight text-black pb-1">calc.</span>
+           <span className="font-heading font-black text-lg sm:text-xl tracking-tight text-black pb-0.5 sm:pb-1">calc.</span>
         </div>
       </button>
     );
@@ -130,8 +130,8 @@ const CalculatorWidget = () => {
   ];
 
   return (
-    <div className="fixed bottom-6 right-6 z-[90] animate-in zoom-in-95 duration-200 origin-bottom-right">
-       <div className="bg-white border-2 border-black w-80 shadow-[8px_8px_0px_0px_black] overflow-hidden">
+    <div className="fixed bottom-4 right-4 sm:bottom-6 sm:right-6 z-[90] animate-in zoom-in-95 duration-200 origin-bottom-right max-w-[calc(100vw-2rem)]">
+       <div className="bg-white border-2 border-black w-[calc(100vw-2rem)] max-w-80 shadow-[6px_6px_0px_0px_black] sm:shadow-[8px_8px_0px_0px_black] overflow-hidden">
           {/* Header */}
           <div className="bg-neo-black text-white p-4 flex justify-between items-center border-b-2 border-black">
              <span className="font-heading font-black text-2xl tracking-tighter lowercase">calc.</span>

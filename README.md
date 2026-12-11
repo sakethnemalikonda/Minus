@@ -70,7 +70,7 @@ Small additional payments over time significantly reduce interest burden and def
 ## Future Scope
 
 - Integration with banking apps
-- AI-based repayment suggestions
+- Tailored human-reviewed repayment plans
 - Smart reminders for borrowers
 - Financial behavior analytics
 

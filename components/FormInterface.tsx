@@ -1,8 +1,22 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { ArrowRight, ArrowLeft, Check, Triangle, Sparkles } from 'lucide-react';
+import { ArrowRight, ArrowLeft, Check, Triangle, Sparkles, ShieldCheck, FileText, X } from 'lucide-react';
+import { ARMOR_SUMMARY_POINTS, MINUS_TERMS } from './MinusDocs';
+import { MarkdownRenderer } from './Shared';
 
 interface FormInterfaceProps {
   onSubmit: (data: any) => void;
+}
+
+interface FormQuestion {
+  id: string;
+  label: string;
+  question: string;
+  subtext: string;
+  inputName: string;
+  type: string;
+  placeholder?: string;
+  options?: string[];
+  optional?: boolean;
 }
 
 const FormInterface = ({ onSubmit }: FormInterfaceProps) => {
@@ -37,6 +51,10 @@ const FormInterface = ({ onSubmit }: FormInterfaceProps) => {
     activeBNPLCount: ''
   });
   const [error, setError] = useState('');
+  const [termsAgreed, setTermsAgreed] = useState(false);
+  const [termsAgreedAt, setTermsAgreedAt] = useState<string | null>(null);
+  const [termsError, setTermsError] = useState('');
+  const [showFullTerms, setShowFullTerms] = useState(false);
   const inputRef = useRef<HTMLInputElement | HTMLTextAreaElement>(null);
   const savingsInputRef = useRef<HTMLInputElement>(null);
   const partialPaymentRef = useRef<HTMLInputElement>(null);
@@ -55,6 +73,21 @@ const FormInterface = ({ onSubmit }: FormInterfaceProps) => {
         savingsInputRef.current.focus();
     }
   }, [formData.hasSavings]);
+
+  // Lock body scroll and support Escape key when full Terms modal is open
+  useEffect(() => {
+    if (!showFullTerms) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    const handleEscape = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setShowFullTerms(false);
+    };
+    window.addEventListener('keydown', handleEscape);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener('keydown', handleEscape);
+    };
+  }, [showFullTerms]);
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
     setFormData({ ...formData, [e.target.name]: e.target.value });
@@ -110,7 +143,7 @@ const FormInterface = ({ onSubmit }: FormInterfaceProps) => {
 
   // Dynamic Question List construction
   const getQuestions = () => {
-    const baseQuestions = [
+    const baseQuestions: FormQuestion[] = [
         {
           id: 'name',
           label: 'Identity',
@@ -325,10 +358,11 @@ const FormInterface = ({ onSubmit }: FormInterfaceProps) => {
         id: 'physical_assets',
         label: 'Solvency',
         question: 'Declare any Non-Liquid Assets.',
-        subtext: 'e.g. Gold Bullion, Real Estate, Land. (Optional)',
+        subtext: 'e.g. Gold Bullion, Real Estate, Land.',
         inputName: 'physicalAssets',
         type: 'textarea',
-        placeholder: 'e.g. 200g Gold, Plot in City X...'
+        placeholder: 'e.g. 200g Gold, Plot in City X...',
+        optional: true
     });
 
     // Liabilities Question
@@ -589,10 +623,11 @@ const FormInterface = ({ onSubmit }: FormInterfaceProps) => {
         id: 'cibil_score',
         label: 'Credit Health',
         question: 'What is your current CIBIL Score?',
-        subtext: 'Range is usually 300 to 900. (Optional)',
+        subtext: 'Range is usually 300 to 900.',
         inputName: 'cibilScore',
         type: 'number',
-        placeholder: 'e.g. 750'
+        placeholder: 'e.g. 750',
+        optional: true
     });
 
     return baseQuestions;
@@ -600,7 +635,24 @@ const FormInterface = ({ onSubmit }: FormInterfaceProps) => {
 
   const inputQuestions = getQuestions();
 
+  const handleAgreeTerms = () => {
+      if (termsAgreed) {
+          setTermsAgreed(false);
+          setTermsAgreedAt(null);
+          setTermsError('');
+          return;
+      }
+      setTermsAgreed(true);
+      setTermsAgreedAt(new Date().toISOString());
+      setTermsError('');
+  };
+
   const handleSubmit = () => {
+      if (!termsAgreed || !termsAgreedAt) {
+          setTermsError('Please click Agree to accept the Terms & Conditions before submitting.');
+          return;
+      }
+
       // Build Monthly Obligations Array
       const monthlyRequirements = [];
       const needsCount = parseInt(formData.monthlyNeedsCount || '0');
@@ -679,7 +731,9 @@ const FormInterface = ({ onSubmit }: FormInterfaceProps) => {
           monthlyRequirements: monthlyRequirements,
           loans: loans,
           creditCards: creditCards,
-          bnplPlans: bnplPlans
+          bnplPlans: bnplPlans,
+          termsAgreed: true,
+          termsAgreedAt: termsAgreedAt
       };
       onSubmit(cleanData);
   };
@@ -785,28 +839,28 @@ const FormInterface = ({ onSubmit }: FormInterfaceProps) => {
   // INTRO SLIDE
   if (step === 0) {
       return (
-        <div className="w-full max-w-3xl mx-auto h-[70vh] flex items-center justify-center p-4">
-            <div className="w-full bg-white border-4 border-black shadow-[12px_12px_0px_0px_#00E699] relative flex flex-col min-h-[450px] items-center justify-center p-8 text-center animate-in fade-in zoom-in duration-500">
+        <div className="w-full max-w-3xl mx-auto flex items-center justify-center p-1 sm:p-4">
+            <div className="w-full bg-white border-4 border-black shadow-[6px_6px_0px_0px_#00E699] sm:shadow-[12px_12px_0px_0px_#00E699] relative flex flex-col min-h-[380px] sm:min-h-[450px] items-center justify-center p-6 sm:p-8 text-center animate-in fade-in zoom-in duration-500">
                 {/* Decorative Corners */}
                 <div className="absolute top-3 left-3 w-3 h-3 border-t-4 border-l-4 border-black"></div>
                 <div className="absolute top-3 right-3 w-3 h-3 border-t-4 border-r-4 border-black"></div>
                 <div className="absolute bottom-3 left-3 w-3 h-3 border-b-4 border-l-4 border-black"></div>
                 <div className="absolute bottom-3 right-3 w-3 h-3 border-b-4 border-r-4 border-black"></div>
 
-                <div className="mb-8">
-                    <div className="inline-block border-4 border-black p-4 bg-neo-yellow shadow-[4px_4px_0px_0px_black] transform rotate-[-2deg] mb-4">
-                        <h1 className="text-4xl md:text-6xl font-black font-heading uppercase tracking-tighter text-black">
+                <div className="mb-7 sm:mb-8">
+                    <div className="inline-block border-4 border-black px-5 py-3 sm:p-4 bg-neo-yellow shadow-[4px_4px_0px_0px_black] transform rotate-[-2deg] mb-4">
+                        <h1 className="text-3xl sm:text-4xl md:text-6xl font-black font-heading uppercase tracking-tighter text-black">
                             Minus.
                         </h1>
                     </div>
-                    <p className="text-lg md:text-2xl font-mono font-bold text-slate-800 tracking-tight">
+                    <p className="text-base sm:text-lg md:text-2xl font-mono font-bold text-slate-800 tracking-tight">
                         Subtract Debt. Add Life.
                     </p>
                 </div>
 
                 <button 
                     onClick={() => setStep(1)}
-                    className="group relative inline-flex items-center gap-3 bg-black text-white px-8 py-4 text-lg font-bold font-heading uppercase tracking-widest border-4 border-black hover:bg-white hover:text-black transition-all shadow-[6px_6px_0px_0px_#00E699] hover:translate-x-[2px] hover:translate-y-[2px] hover:shadow-[3px_3px_0px_0px_#00E699]"
+                    className="group relative inline-flex w-full sm:w-auto justify-center items-center gap-3 bg-black text-white px-6 py-3.5 sm:px-8 sm:py-4 min-h-[44px] text-base sm:text-lg font-bold font-heading uppercase tracking-widest border-4 border-black hover:bg-white hover:text-black transition-all shadow-[4px_4px_0px_0px_#00E699] sm:shadow-[6px_6px_0px_0px_#00E699] hover:translate-x-[2px] hover:translate-y-[2px] hover:shadow-[3px_3px_0px_0px_#00E699]"
                 >
                     Start <ArrowRight className="w-5 h-5" />
                 </button>
@@ -818,41 +872,183 @@ const FormInterface = ({ onSubmit }: FormInterfaceProps) => {
   // END SCREEN
   if (step > inputQuestions.length) {
       return (
-        <div className="w-full max-w-3xl mx-auto h-[70vh] flex items-center justify-center p-4">
-            <div className="w-full bg-white border-4 border-black shadow-[12px_12px_0px_0px_#00E699] relative flex flex-col min-h-[450px] items-center justify-center p-8 text-center animate-in fade-in zoom-in duration-500">
+        <div className="w-full max-w-3xl mx-auto flex items-center justify-center p-1 sm:p-4 py-4 sm:py-6">
+            <div className="w-full bg-white border-4 border-black shadow-[6px_6px_0px_0px_#00E699] sm:shadow-[12px_12px_0px_0px_#00E699] relative flex flex-col min-h-[400px] sm:min-h-[450px] items-center justify-center p-5 sm:p-8 text-center animate-in fade-in zoom-in duration-500">
                 {/* Decorative Corners */}
                 <div className="absolute top-3 left-3 w-3 h-3 border-t-4 border-l-4 border-black"></div>
                 <div className="absolute top-3 right-3 w-3 h-3 border-t-4 border-r-4 border-black"></div>
                 <div className="absolute bottom-3 left-3 w-3 h-3 border-b-4 border-l-4 border-black"></div>
                 <div className="absolute bottom-3 right-3 w-3 h-3 border-b-4 border-r-4 border-black"></div>
 
-                <div className="mb-8 flex flex-col items-center">
-                    <div className="inline-block border-2 border-black px-4 py-2 bg-neo-mint shadow-[4px_4px_0px_0px_black] mb-6 rounded-full">
-                        <div className="flex items-center gap-2 font-mono font-bold text-xs uppercase tracking-widest text-black">
+                <div className="mb-5 sm:mb-8 flex flex-col items-center">
+                    <div className="inline-block border-2 border-black px-3.5 py-1.5 sm:px-4 sm:py-2 bg-neo-mint shadow-[4px_4px_0px_0px_black] mb-5 sm:mb-6 rounded-full">
+                        <div className="flex items-center gap-2 font-mono font-bold text-[11px] sm:text-xs uppercase tracking-widest text-black">
                              <Sparkles className="w-4 h-4" /> Clarity in progress.
                         </div>
                     </div>
 
-                    <h2 className="text-2xl md:text-4xl font-black font-heading uppercase tracking-tight text-black leading-tight mb-6 max-w-xl">
+                    <h2 className="text-xl sm:text-2xl md:text-4xl font-black font-heading uppercase tracking-tight text-black leading-tight mb-4 sm:mb-6 max-w-xl">
                         Most people work hard for money. <br/>
                         <span className="text-slate-500">Very few organize it correctly.</span>
                     </h2>
 
-                    <p className="text-sm md:text-lg font-mono font-bold text-slate-700 tracking-tight max-w-lg mb-8 leading-relaxed">
+                    <p className="text-xs sm:text-sm md:text-lg font-mono font-bold text-slate-700 tracking-tight max-w-lg mb-4 sm:mb-6 leading-relaxed">
                         You’ve taken the first step toward financial structure —
                         not by earning more, but by using your money better.
                         <br/><br/>
-                        <span className="bg-neo-yellow px-1 border border-black text-black">Minus is now mapping your safest exit from debt.</span>
+                        <span className="bg-neo-yellow px-1 border border-black text-black">Your profile is ready for manual review by the Minus team.</span>
                     </p>
                 </div>
 
-                <button 
-                    onClick={handleSubmit}
-                    className="group relative inline-flex items-center gap-3 bg-black text-white px-8 py-4 text-lg font-bold font-heading uppercase tracking-widest border-4 border-black hover:bg-white hover:text-black transition-all shadow-[6px_6px_0px_0px_#00E699] hover:translate-x-[2px] hover:translate-y-[2px] hover:shadow-[3px_3px_0px_0px_#00E699]"
+                {/* Compact Terms & Conditions + Agree Confirmation Box */}
+                <div className="w-full max-w-xl bg-paper border-4 border-black p-4 sm:p-5 mb-5 sm:mb-6 text-left shadow-[4px_4px_0px_0px_black] sm:shadow-[6px_6px_0px_0px_black]">
+                    <div className="flex flex-wrap items-center justify-between gap-3 border-b-2 border-black pb-3 mb-3">
+                        <div className="flex items-center gap-2">
+                            <span className="inline-flex items-center justify-center w-7 h-7 bg-black text-neo-mint border-2 border-black shrink-0">
+                                <ShieldCheck className="w-4 h-4" />
+                            </span>
+                            <div>
+                                <p className="font-heading font-black text-sm md:text-base uppercase text-black leading-none">
+                                    Terms &amp; Conditions
+                                </p>
+                                <p className="font-mono text-[10px] font-bold uppercase tracking-wider text-slate-600 mt-0.5">
+                                    The &ldquo;Armor&rdquo; Summary
+                                </p>
+                            </div>
+                        </div>
+
+                        <button
+                            type="button"
+                            onClick={() => setShowFullTerms(true)}
+                            className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 bg-white text-black px-3 py-2 sm:py-1.5 min-h-[44px] sm:min-h-0 border-2 border-black font-mono text-[11px] font-bold uppercase tracking-wide shadow-[2px_2px_0px_0px_black] hover:bg-neo-yellow transition-all"
+                        >
+                            <FileText className="w-3.5 h-3.5" />
+                            View Full Terms
+                        </button>
+                    </div>
+
+                    <ul className="space-y-1.5 mb-4">
+                        {ARMOR_SUMMARY_POINTS.map((point, idx) => (
+                            <li key={idx} className="flex items-start gap-2 font-mono text-xs font-bold text-slate-900">
+                                <span className="w-2 h-2 bg-black mt-1.5 shrink-0"></span>
+                                <span>{point}</span>
+                            </li>
+                        ))}
+                    </ul>
+
+                    <div className="pt-3 border-t-2 border-black/20 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                        <p className="font-mono text-[11px] font-bold text-slate-700">
+                            {termsAgreed
+                                ? 'Accepted. You are ready to submit your profile.'
+                                : 'Confirm you have read and accept the Terms & Conditions.'}
+                        </p>
+
+                        <button
+                            type="button"
+                            onClick={handleAgreeTerms}
+                            aria-pressed={termsAgreed}
+                            className={`w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-2.5 min-h-[44px] border-2 border-black font-heading font-black text-xs uppercase tracking-widest transition-all shrink-0 ${
+                                termsAgreed
+                                    ? 'bg-neo-mint text-black shadow-[2px_2px_0px_0px_black]'
+                                    : 'bg-neo-yellow text-black shadow-[4px_4px_0px_0px_black] hover:bg-neo-mint hover:translate-x-[1px] hover:translate-y-[1px] hover:shadow-[2px_2px_0px_0px_black]'
+                            }`}
+                        >
+                            {termsAgreed && <Check className="w-4 h-4 stroke-[3]" />}
+                            {termsAgreed ? 'Agreed' : 'Agree'}
+                        </button>
+                    </div>
+                </div>
+
+                <div
+                    onClick={() => {
+                        if (!termsAgreed) {
+                            setTermsError('Please click Agree to accept the Terms & Conditions before submitting.');
+                        }
+                    }}
+                    className={`w-full sm:w-auto ${!termsAgreed ? 'cursor-not-allowed' : ''}`}
                 >
-                    Let us Minus. <ArrowRight className="w-5 h-5" />
-                </button>
+                    <button 
+                        type="button"
+                        onClick={handleSubmit}
+                        disabled={!termsAgreed}
+                        className={`group relative w-full sm:w-auto inline-flex justify-center items-center gap-3 px-6 py-3.5 sm:px-8 sm:py-4 min-h-[48px] text-base sm:text-lg font-bold font-heading uppercase tracking-widest border-4 border-black transition-all ${
+                            termsAgreed
+                                ? 'bg-black text-white hover:bg-white hover:text-black shadow-[4px_4px_0px_0px_#00E699] sm:shadow-[6px_6px_0px_0px_#00E699] hover:translate-x-[2px] hover:translate-y-[2px] hover:shadow-[3px_3px_0px_0px_#00E699]'
+                                : 'bg-neutral-300 text-neutral-600 shadow-[4px_4px_0px_0px_rgba(0,0,0,0.25)] pointer-events-none'
+                        }`}
+                    >
+                        Submit for Review <ArrowRight className="w-5 h-5" />
+                    </button>
+                </div>
+
+                {termsError ? (
+                    <p role="alert" className="mt-3 font-mono text-xs font-bold text-neo-red uppercase">
+                        * {termsError}
+                    </p>
+                ) : !termsAgreed ? (
+                    <p className="mt-3 font-mono text-[11px] font-bold text-slate-500 uppercase">
+                        Click &ldquo;Agree&rdquo; above to enable submission.
+                    </p>
+                ) : null}
             </div>
+
+            {showFullTerms && (
+                <div
+                    className="fixed inset-0 z-[70] flex items-center justify-center bg-black/70 backdrop-blur-[2px] p-3 sm:p-4 md:p-8"
+                    onClick={() => setShowFullTerms(false)}
+                    role="dialog"
+                    aria-modal="true"
+                    aria-label="Minus Terms and Conditions"
+                >
+                    <div
+                        className="bg-paper w-full max-w-3xl max-h-[88vh] sm:max-h-[85vh] flex flex-col border-4 border-black shadow-[6px_6px_0px_0px_white] sm:shadow-[12px_12px_0px_0px_white] overflow-hidden text-left"
+                        onClick={(e) => e.stopPropagation()}
+                    >
+                        <div className="bg-neo-black text-white border-b-4 border-black px-4 sm:px-5 py-3 flex items-center justify-between gap-2">
+                            <span className="font-heading font-black text-sm md:text-base uppercase tracking-wider truncate">
+                                Minus — Terms &amp; Conditions
+                            </span>
+                            <button
+                                type="button"
+                                onClick={() => setShowFullTerms(false)}
+                                aria-label="Close Terms and Conditions"
+                                className="min-w-[44px] min-h-[44px] sm:min-w-0 sm:min-h-0 sm:w-8 sm:h-8 bg-neo-red border-2 border-black flex items-center justify-center hover:bg-red-600 transition-colors shrink-0"
+                            >
+                                <X className="w-4 h-4 text-white stroke-[3]" />
+                            </button>
+                        </div>
+
+                        <div className="flex-1 overflow-y-auto p-4 sm:p-6 md:p-8 overscroll-contain">
+                            <MarkdownRenderer content={MINUS_TERMS} />
+                        </div>
+
+                        <div className="border-t-4 border-black bg-white px-4 sm:px-5 py-3 flex flex-col-reverse sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-3">
+                            <button
+                                type="button"
+                                onClick={() => setShowFullTerms(false)}
+                                className="w-full sm:w-auto min-h-[44px] px-4 py-2 border-2 border-black bg-white text-black font-mono text-xs font-bold uppercase hover:bg-neutral-100"
+                            >
+                                Close
+                            </button>
+                            <button
+                                type="button"
+                                onClick={() => {
+                                    if (!termsAgreed) {
+                                        setTermsAgreed(true);
+                                        setTermsAgreedAt(new Date().toISOString());
+                                        setTermsError('');
+                                    }
+                                    setShowFullTerms(false);
+                                }}
+                                className="w-full sm:w-auto min-h-[44px] inline-flex items-center justify-center gap-2 px-5 py-2 border-2 border-black bg-neo-mint text-black font-heading font-black text-xs uppercase tracking-widest shadow-[3px_3px_0px_0px_black] hover:translate-x-[1px] hover:translate-y-[1px] hover:shadow-[2px_2px_0px_0px_black]"
+                            >
+                                <Check className="w-4 h-4 stroke-[3]" />
+                                {termsAgreed ? 'Agreed — Close' : 'Agree & Close'}
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            )}
         </div>
       );
   }
@@ -881,7 +1077,7 @@ const FormInterface = ({ onSubmit }: FormInterfaceProps) => {
   const renderCibilGauge = () => {
     const status = getCibilStatus(formData.cibilScore || '0');
     return (
-        <div className="w-full flex flex-col gap-6 animate-in fade-in duration-500">
+        <div className="w-full flex flex-col gap-4 sm:gap-6 animate-in fade-in duration-500">
             {/* The Gauge Bars */}
             <div className="w-full flex gap-1 h-3 mt-4">
                 <div className="flex-1 bg-neo-red h-full border-y border-l border-black"></div>
@@ -902,7 +1098,7 @@ const FormInterface = ({ onSubmit }: FormInterfaceProps) => {
             </div>
 
             {/* Text Status */}
-            <div className={`text-center font-heading font-black text-2xl uppercase tracking-wider ${status.text}`}>
+            <div className={`text-center font-heading font-black text-xl sm:text-2xl uppercase tracking-wider ${status.text}`}>
                 {status.label}
             </div>
 
@@ -916,7 +1112,7 @@ const FormInterface = ({ onSubmit }: FormInterfaceProps) => {
                 onKeyDown={handleKeyDown}
                 placeholder={currentQ.placeholder}
                 autoComplete="off"
-                className="w-full bg-neutral-50 border-2 border-black p-4 text-lg font-mono font-bold text-black placeholder:text-slate-300 focus:outline-none focus:bg-white focus:shadow-[4px_4px_0px_0px_#00E699] transition-all text-center"
+                className="w-full min-h-[44px] bg-neutral-50 border-2 border-black p-3 sm:p-4 text-base sm:text-lg font-mono font-bold text-black placeholder:text-slate-300 focus:outline-none focus:bg-white focus:shadow-[4px_4px_0px_0px_#00E699] transition-all text-center"
             />
             
             <div className="flex justify-between text-[10px] font-mono font-bold text-slate-400 uppercase">
@@ -928,12 +1124,12 @@ const FormInterface = ({ onSubmit }: FormInterfaceProps) => {
   };
 
   return (
-    <div className="w-full max-w-lg mx-auto h-[70vh] flex items-center justify-center p-4">
+    <div className="w-full max-w-lg mx-auto flex items-center justify-center p-1 sm:p-4">
        {/* Compact Card Container */}
-       <div className="w-full bg-white border-4 border-black shadow-[10px_10px_0px_0px_black] relative flex flex-col min-h-[400px] animate-in slide-in-from-right-8 duration-300">
+       <div className="w-full bg-white border-4 border-black shadow-[6px_6px_0px_0px_black] sm:shadow-[10px_10px_0px_0px_black] relative flex flex-col min-h-[360px] sm:min-h-[400px] animate-in slide-in-from-right-8 duration-300">
           
           {/* Simple Header with Counter */}
-          <div className="p-6 pb-0 flex justify-between items-center">
+          <div className="p-4 sm:p-6 pb-0 flex flex-wrap justify-between items-center gap-2">
              <div className="bg-neo-yellow border-2 border-black px-3 py-1 font-mono text-xs font-bold uppercase shadow-[2px_2px_0px_0px_black]">
                 Step {step} / {inputQuestions.length}
              </div>
@@ -943,18 +1139,25 @@ const FormInterface = ({ onSubmit }: FormInterfaceProps) => {
           </div>
 
           {/* Question Content */}
-          <div className="flex-grow px-8 py-6 flex flex-col justify-center">
-             <h2 className="text-3xl font-black font-heading uppercase text-black mb-3 leading-none">
+          <div className="flex-grow px-5 py-5 sm:px-8 sm:py-6 flex flex-col justify-center">
+             <h2 className="text-2xl sm:text-3xl font-black font-heading uppercase text-black mb-3 leading-tight sm:leading-none">
                  {currentQ.question}
              </h2>
-             <p className="font-mono text-xs md:text-sm font-bold text-slate-500 mb-8">
+             {currentQ.optional && (
+                 <div className="mb-3">
+                     <span className="inline-block bg-neo-mint/30 border-2 border-black px-2.5 py-0.5 font-mono text-[11px] font-bold uppercase tracking-wider text-black">
+                         Optional — Leave blank to skip
+                     </span>
+                 </div>
+             )}
+             <p className="font-mono text-xs md:text-sm font-bold text-slate-500 mb-6 sm:mb-8">
                  {currentQ.subtext}
              </p>
 
              <div className="relative group">
                  {currentQ.id === 'phone' ? (
                      <div key={currentQ.inputName} className="flex w-full group-focus-within:shadow-[4px_4px_0px_0px_#00E699] transition-all">
-                        <div className="bg-neutral-200 border-2 border-r-0 border-black p-4 text-lg font-mono font-bold text-slate-600 flex items-center select-none min-w-[3.5rem] justify-center">
+                        <div className="bg-neutral-200 border-2 border-r-0 border-black px-3 py-3 sm:p-4 text-base sm:text-lg font-mono font-bold text-slate-600 flex items-center select-none min-w-[3.25rem] sm:min-w-[3.5rem] justify-center">
                             +91
                         </div>
                         <input
@@ -966,19 +1169,19 @@ const FormInterface = ({ onSubmit }: FormInterfaceProps) => {
                              onKeyDown={handleKeyDown}
                              placeholder={currentQ.placeholder}
                              autoComplete="off"
-                             className="w-full bg-neutral-50 border-2 border-black p-4 text-lg font-mono font-bold text-black placeholder:text-slate-300 focus:outline-none focus:bg-white"
+                             className="w-full min-h-[44px] bg-neutral-50 border-2 border-black p-3 sm:p-4 text-base sm:text-lg font-mono font-bold text-black placeholder:text-slate-300 focus:outline-none focus:bg-white"
                          />
                      </div>
                  ) : currentQ.id === 'cibil_score' ? (
                      renderCibilGauge()
                  ) : currentQ.type === 'select' ? (
                      <div key={currentQ.inputName} className="flex flex-col gap-4">
-                        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                             {currentQ.options?.map((opt) => (
                             <button
                                 key={opt}
                                 onClick={() => handleSelection(currentQ.inputName, opt)}
-                                className={`text-left p-4 border-2 border-black font-bold font-mono text-xs md:text-sm uppercase transition-all flex items-center justify-between group/btn text-black
+                                className={`text-left p-3.5 sm:p-4 min-h-[44px] border-2 border-black font-bold font-mono text-xs md:text-sm uppercase transition-all flex items-center justify-between group/btn text-black
                                 ${formData[currentQ.inputName] === opt
                                     ? 'bg-neo-yellow shadow-[4px_4px_0px_0px_black] translate-x-[-2px] translate-y-[-2px]'
                                     : 'bg-white shadow-[2px_2px_0px_0px_rgba(0,0,0,0.1)] hover:shadow-[4px_4px_0px_0px_black] hover:bg-neutral-50'
@@ -986,7 +1189,7 @@ const FormInterface = ({ onSubmit }: FormInterfaceProps) => {
                                 `}
                             >
                                 <span>{opt}</span>
-                                {formData[currentQ.inputName] === opt && <Check className="w-4 h-4 text-black"/>}
+                                {formData[currentQ.inputName] === opt && <Check className="w-4 h-4 text-black shrink-0"/>}
                             </button>
                             ))}
                         </div>
@@ -1006,7 +1209,7 @@ const FormInterface = ({ onSubmit }: FormInterfaceProps) => {
                                     onKeyDown={handleKeyDown}
                                     placeholder="e.g. 25,000"
                                     autoComplete="off"
-                                    className="w-full bg-white border-2 border-black p-4 text-lg font-mono font-bold text-black placeholder:text-slate-300 focus:outline-none focus:shadow-[4px_4px_0px_0px_#00E699] transition-all"
+                                    className="w-full min-h-[44px] bg-white border-2 border-black p-3 sm:p-4 text-base sm:text-lg font-mono font-bold text-black placeholder:text-slate-300 focus:outline-none focus:shadow-[4px_4px_0px_0px_#00E699] transition-all"
                                 />
                              </div>
                         )}
@@ -1020,7 +1223,7 @@ const FormInterface = ({ onSubmit }: FormInterfaceProps) => {
                          onChange={handleChange}
                          onKeyDown={handleKeyDown}
                          placeholder={currentQ.placeholder}
-                         className="w-full h-32 bg-neutral-50 border-2 border-black p-4 text-lg font-mono font-bold text-black placeholder:text-slate-300 focus:outline-none focus:bg-white focus:shadow-[4px_4px_0px_0px_#00E699] transition-all resize-none"
+                         className="w-full h-28 sm:h-32 bg-neutral-50 border-2 border-black p-3 sm:p-4 text-base sm:text-lg font-mono font-bold text-black placeholder:text-slate-300 focus:outline-none focus:bg-white focus:shadow-[4px_4px_0px_0px_#00E699] transition-all resize-none"
                      />
                  ) : (
                      <input
@@ -1033,12 +1236,12 @@ const FormInterface = ({ onSubmit }: FormInterfaceProps) => {
                          onKeyDown={handleKeyDown}
                          placeholder={currentQ.placeholder}
                          autoComplete="off"
-                         className="w-full bg-neutral-50 border-2 border-black p-4 text-lg font-mono font-bold text-black placeholder:text-slate-300 focus:outline-none focus:bg-white focus:shadow-[4px_4px_0px_0px_#00E699] transition-all"
+                         className="w-full min-h-[44px] bg-neutral-50 border-2 border-black p-3 sm:p-4 text-base sm:text-lg font-mono font-bold text-black placeholder:text-slate-300 focus:outline-none focus:bg-white focus:shadow-[4px_4px_0px_0px_#00E699] transition-all"
                      />
                  )}
                  
                  {error && (
-                    <div className="absolute -bottom-6 left-0 text-neo-red text-[10px] font-bold uppercase animate-pulse">
+                    <div className="mt-2 text-neo-red text-[10px] font-bold uppercase animate-pulse">
                         * {error}
                     </div>
                  )}
@@ -1046,17 +1249,18 @@ const FormInterface = ({ onSubmit }: FormInterfaceProps) => {
           </div>
 
           {/* Compact Footer */}
-          <div className="p-6 pt-0 flex justify-between items-center gap-4">
+          <div className="p-4 sm:p-6 pt-0 flex justify-between items-center gap-3 sm:gap-4">
               <button 
                 onClick={() => setStep(step - 1)}
-                className="p-3 border-2 border-transparent hover:border-black hover:bg-neutral-100 transition-all text-slate-400 hover:text-black"
+                aria-label="Previous step"
+                className="min-w-[44px] min-h-[44px] flex items-center justify-center p-2.5 sm:p-3 border-2 border-transparent hover:border-black hover:bg-neutral-100 transition-all text-slate-400 hover:text-black"
               >
                  <ArrowLeft className="w-5 h-5" />
               </button>
 
               <button 
                  onClick={handleNext}
-                 className="flex-grow bg-black text-white border-2 border-black py-3 px-6 font-heading font-bold uppercase tracking-wider text-lg shadow-[4px_4px_0px_0px_rgba(0,0,0,0.2)] hover:bg-neo-mint hover:text-black hover:shadow-[4px_4px_0px_0px_black] active:translate-y-[2px] active:shadow-none transition-all flex items-center justify-center gap-2"
+                 className="flex-grow min-h-[44px] bg-black text-white border-2 border-black py-3 px-5 sm:px-6 font-heading font-bold uppercase tracking-wider text-base sm:text-lg shadow-[4px_4px_0px_0px_rgba(0,0,0,0.2)] hover:bg-neo-mint hover:text-black hover:shadow-[4px_4px_0px_0px_black] active:translate-y-[2px] active:shadow-none transition-all flex items-center justify-center gap-2"
               >
                  {step === inputQuestions.length 
                     ? ((currentQ.inputName === 'physicalAssets' && !formData.physicalAssets) || (currentQ.inputName === 'cibilScore' && !formData.cibilScore) ? 'Skip' : 'Next')

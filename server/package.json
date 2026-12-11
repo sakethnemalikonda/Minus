@@ -1,7 +1,7 @@
 {
   "name": "minus-backend",
   "version": "1.0.0",
-  "description": "Minus Protocol Backend - Webhook & Simulation Processing",
+  "description": "Minus Protocol Backend - Optional Form Submission & Typeform Webhook Queue",
   "main": "server.js",
   "type": "module",
   "scripts": {
@@ -11,7 +11,6 @@
   "dependencies": {
     "express": "^4.18.2",
     "cors": "^2.8.5",
-    "dotenv": "^16.3.1",
-    "openai": "^4.73.0"
+    "dotenv": "^16.3.1"
   }
 }

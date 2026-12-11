@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from "react";
 import { X, Menu as MenuIcon, ChevronRight, ArrowLeft, FileText, ExternalLink, Minimize2, Maximize2 } from "lucide-react";
 import { MarkdownRenderer } from "./Shared";
-import { PUBLIC_PRINCIPLES, LEDGER_CASES, MINUS_TERMS } from "./Prompts";
+import { PUBLIC_PRINCIPLES, LEDGER_CASES, MINUS_TERMS } from "./MinusDocs";
 
 // --- Internal Record Window Component ---
 const RecordPage = ({ title, onClose }: { title: string, onClose: () => void }) => {
@@ -24,7 +24,7 @@ const RecordPage = ({ title, onClose }: { title: string, onClose: () => void }) 
       return (
         <div className="prose prose-invert prose-p:text-black prose-headings:text-black prose-strong:text-black prose-li:text-black max-w-none animate-in fade-in duration-500">
           <div className="bg-yellow-50 border-2 border-black p-6 mb-6 font-mono text-sm text-black">
-             // SYSTEM_NOTICE: These principles are immutable.
+             {"// SYSTEM_NOTICE: These principles are immutable."}
           </div>
           <MarkdownRenderer content={PUBLIC_PRINCIPLES} />
         </div>
@@ -103,24 +103,24 @@ const RecordPage = ({ title, onClose }: { title: string, onClose: () => void }) 
   };
 
   return (
-    <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/60 backdrop-blur-[2px] p-4 md:p-8 animate-in fade-in duration-300">
+    <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/60 backdrop-blur-[2px] p-3 sm:p-4 md:p-8 animate-in fade-in duration-300">
        
        {/* OS Window Container */}
-       <div className="bg-paper w-full max-w-3xl h-[85vh] flex flex-col border-4 border-black shadow-[12px_12px_0px_0px_rgba(255,255,255,1)] relative overflow-hidden animate-in zoom-in-95 duration-300">
+       <div className="bg-paper w-full max-w-3xl h-[88vh] sm:h-[85vh] flex flex-col border-4 border-black shadow-[6px_6px_0px_0px_rgba(255,255,255,1)] sm:shadow-[12px_12px_0px_0px_rgba(255,255,255,1)] relative overflow-hidden animate-in zoom-in-95 duration-300">
           
           {/* Title Bar */}
-          <div className="h-12 bg-neo-blue border-b-4 border-black flex justify-between items-center px-4 select-none">
-             <div className="flex items-center gap-3">
-               <div className="flex gap-1.5">
+          <div className="h-12 bg-neo-blue border-b-4 border-black flex justify-between items-center px-3 sm:px-4 gap-2 select-none">
+             <div className="flex items-center gap-2 sm:gap-3 min-w-0">
+               <div className="hidden sm:flex gap-1.5 shrink-0">
                    <div className="w-3 h-3 bg-white border border-black"></div>
                    <div className="w-3 h-3 bg-white border border-black"></div>
                    <div className="w-3 h-3 bg-white border border-black"></div>
                </div>
-               <span className="text-white font-mono font-bold text-xs uppercase tracking-wider ml-2">C:/MINUS/{title.replace(/\s/g, '_').toUpperCase()}.EXE</span>
+               <span className="text-white font-mono font-bold text-xs uppercase tracking-wider sm:ml-2 truncate">C:/MINUS/{title.replace(/\s/g, '_').toUpperCase()}.EXE</span>
              </div>
              <button 
                 onClick={onClose} 
-                className="w-8 h-8 bg-neo-red border-2 border-black flex items-center justify-center hover:bg-red-600 active:translate-y-0.5 transition-all shadow-[2px_2px_0px_0px_black]"
+                className="w-9 h-9 sm:w-8 sm:h-8 bg-neo-red border-2 border-black flex items-center justify-center hover:bg-red-600 active:translate-y-0.5 transition-all shadow-[2px_2px_0px_0px_black] shrink-0"
              >
                 <X className="w-5 h-5 text-white stroke-[3]" />
              </button>
@@ -129,14 +129,14 @@ const RecordPage = ({ title, onClose }: { title: string, onClose: () => void }) 
           {/* Content Area (White Paper) */}
           <div className="flex-1 bg-paper p-0 overflow-hidden flex flex-col">
              {/* Toolbar */}
-             <div className="bg-neutral-200 border-b-2 border-black px-4 py-2 flex gap-4 text-xs font-mono font-bold text-black">
+             <div className="bg-neutral-200 border-b-2 border-black px-3 sm:px-4 py-2 flex flex-wrap gap-3 sm:gap-4 text-xs font-mono font-bold text-black">
                  <span className="cursor-pointer hover:underline">FILE</span>
                  <span className="cursor-pointer hover:underline">EDIT</span>
                  <span className="cursor-pointer hover:underline">VIEW</span>
                  <span className="flex-grow text-right text-slate-500">READ-ONLY MODE</span>
              </div>
 
-             <div className="flex-1 overflow-y-auto p-6 md:p-10 scrollbar-thin scrollbar-thumb-black scrollbar-track-transparent overscroll-contain">
+             <div className="flex-1 overflow-y-auto p-4 sm:p-6 md:p-10 scrollbar-thin scrollbar-thumb-black scrollbar-track-transparent overscroll-contain">
                  {getRenderContent()}
              </div>
           </div>
@@ -166,10 +166,10 @@ const Menu = () => {
       {/* NeoPOP Hamburger Trigger */}
       <button 
         onClick={() => setIsOpen(true)}
-        className="fixed top-6 left-6 z-50 group focus:outline-none"
+        className="fixed top-4 left-4 sm:top-6 sm:left-6 z-50 group focus:outline-none"
       >
-         <div className="bg-white border-2 border-black p-2.5 shadow-[4px_4px_0px_0px_black] transition-all group-hover:translate-x-[2px] group-hover:translate-y-[2px] group-hover:shadow-[2px_2px_0px_0px_black] group-active:translate-x-[4px] group-active:translate-y-[4px] group-active:shadow-none">
-            <MenuIcon className="w-6 h-6 text-black" />
+         <div className="bg-white border-2 border-black p-2 sm:p-2.5 min-w-[44px] min-h-[44px] flex items-center justify-center shadow-[3px_3px_0px_0px_black] sm:shadow-[4px_4px_0px_0px_black] transition-all group-hover:translate-x-[2px] group-hover:translate-y-[2px] group-hover:shadow-[2px_2px_0px_0px_black] group-active:translate-x-[4px] group-active:translate-y-[4px] group-active:shadow-none">
+            <MenuIcon className="w-5 h-5 sm:w-6 sm:h-6 text-black" />
          </div>
       </button>
 
@@ -183,23 +183,23 @@ const Menu = () => {
            <div className="relative w-full max-w-sm h-full bg-white border-r-4 border-black shadow-[10px_0_0_0_rgba(0,0,0,0.2)] flex flex-col animate-in slide-in-from-left duration-300">
               
               {/* Header */}
-              <div className="p-8 border-b-4 border-black bg-neo-black text-white flex justify-between items-center">
+              <div className="p-5 sm:p-8 border-b-4 border-black bg-neo-black text-white flex justify-between items-center">
                  <div>
                     <h2 className="text-2xl font-black uppercase tracking-tighter font-heading">Menu</h2>
                     <p className="text-[10px] font-mono text-neo-mint mt-1">System Navigation</p>
                  </div>
-                 <button onClick={() => setIsOpen(false)} className="bg-white text-black border-2 border-black p-1 hover:bg-neo-red hover:text-white transition-colors">
+                 <button onClick={() => setIsOpen(false)} className="bg-white text-black border-2 border-black p-1.5 min-w-[44px] min-h-[44px] flex items-center justify-center hover:bg-neo-red hover:text-white transition-colors">
                     <X className="w-6 h-6" />
                  </button>
               </div>
 
               {/* Menu Items */}
-              <div className="flex-1 p-6 space-y-4 bg-paper">
+              <div className="flex-1 p-4 sm:p-6 space-y-4 bg-paper">
                  {menuItems.map((item, index) => (
                     <button
                       key={index}
                       onClick={() => setActiveRecord(item.title)}
-                      className={`w-full text-left px-6 py-5 border-2 border-black bg-white text-black font-bold text-lg uppercase font-heading tracking-wide transition-all shadow-[4px_4px_0px_0px_black] hover:-translate-y-1 hover:shadow-[6px_6px_0px_0px_black] active:translate-y-0 active:shadow-[2px_2px_0px_0px_black] flex items-center justify-between group ${item.color}`}
+                      className={`w-full text-left px-5 py-4 sm:px-6 sm:py-5 min-h-[44px] border-2 border-black bg-white text-black font-bold text-base sm:text-lg uppercase font-heading tracking-wide transition-all shadow-[4px_4px_0px_0px_black] hover:-translate-y-1 hover:shadow-[6px_6px_0px_0px_black] active:translate-y-0 active:shadow-[2px_2px_0px_0px_black] flex items-center justify-between group ${item.color}`}
                     >
                        <span>{item.title}</span>
                        <ChevronRight className="w-5 h-5 opacity-0 group-hover:opacity-100 transition-all -translate-x-2 group-hover:translate-x-0" />
@@ -208,7 +208,7 @@ const Menu = () => {
               </div>
 
               {/* Footer */}
-              <div className="p-8 border-t-4 border-black bg-neutral-100">
+              <div className="p-5 sm:p-8 border-t-4 border-black bg-neutral-100">
                  <div className="bg-black text-white px-4 py-3 border-2 border-black shadow-[4px_4px_0px_0px_#00E699] mb-4">
                     <p className="text-xs font-bold uppercase tracking-widest text-center">Protocol v1.0 Live</p>
                  </div>
